@@ -1,0 +1,16 @@
+{
+  "products": [
+    {
+      "code": "hiflow",
+      "name": "HiFlow",
+      "features": [
+        {
+          "code": "projects",
+          "name": "Projects",
+          "service_feature_id": "example.projects",
+          "description": "Example only: replace with service-owned feature metadata."
+        }
+      ]
+    }
+  ]
+}
