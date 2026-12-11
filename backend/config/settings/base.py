@@ -8,6 +8,8 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
 DEBUG = False
 ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "").split(",")
 INSTALLED_APPS = [
+    "daphne",
+    "apps.controlplane",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -31,11 +33,18 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
-    "django.middleware.csrf.CsrfViewMiddleware",
+    "config.csrf.PlatformCsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+# Exact DRF view + method exceptions. Empty mapping protects every API mutation.
+# Previous product decision is preserved: public password login/signup omit CSRF.
+API_CSRF_EXEMPT_VIEWS = {
+    "apps.accounts.api.LoginView": ("POST",),
+    "apps.accounts.api.RegisterView": ("POST",),
+}
+
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 TEMPLATES = [
@@ -94,8 +103,8 @@ SPECTACULAR_SETTINGS = {
         "Multi-organization SaaS backend. Public documentation at /api/docs. "
         "Sign in at /api-auth/login/ to execute protected APIs. "
         "Requests use the browser session, not JWT/Bearer tokens. Mutations "
-        "require CSRF, including "
-        "anonymous login. Swagger reads the current CSRF cookie on each "
+        "require CSRF except public accounts login/register. "
+        "Swagger reads the current CSRF cookie on each "
         "request. Organization IDs "
         "never grant authority: membership, platform permissions and product "
         "entitlements are "
@@ -129,6 +138,7 @@ SPECTACULAR_SETTINGS = {
         }
     },
     "TAGS": [
+        {"name": "Governance", "description": "Ownership and service managers."},
         {
             "name": "Service identities",
             "description": "Read-only central-side product identity mappings.",
@@ -202,3 +212,15 @@ EMAIL_TIMEOUT = 10
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "")
 
 NOTICE_SEND_USER_LIMIT = 20
+
+ASGI_APPLICATION = "config.asgi.application"
+NOTIFICATION_WS_INTERVAL_SECONDS = 3
+GOVERNANCE_USER_LIMIT = 10
+NOTIFICATION_WS_MAX_SECONDS = 3600
+# Allow insecure WebSocket origins only for explicit local/test operation, never production.
+NOTIFICATION_WS_ALLOW_HTTP = False
+
+# WS tickets are only used with the explicit notifications.ticket.v1 subprotocol.
+NOTIFICATION_WS_TICKET_TTL_SECONDS = 30
+NOTIFICATION_WS_AUTH_TIMEOUT_SECONDS = 5
+NOTIFICATION_WS_TICKET_USER_LIMIT = 120

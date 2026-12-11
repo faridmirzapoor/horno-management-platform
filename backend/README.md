@@ -77,7 +77,7 @@ API: `http://localhost:8000/api/v1/organizations/`.
 ورود با حساب demo: `http://localhost:8000/api-auth/login/`.
 برای مدیریت متادیتا توسط اپراتور مرکزی، [فرمان sync_catalog](docs/catalog.md#مدیریت-مرکزی-از-فرمان-عملیاتی) موجود است.
 برای ایجاد projection نمایشی نیز `HIFLOW_PROJECTS_FEATURE_ID` را از شناسهٔ واقعی قابلیت محصول تنظیم کنید؛ مقدار ساختگی پیش‌فرض نداریم.
-کاربر demo دسترسی ادمین ندارد. برای POST/PUT/PATCH/DELETE از session + CSRF استفاده کنید؛
+کاربر demo دسترسی ادمین ندارد. به‌جز login/register عمومی، برای POST/PUT/PATCH/DELETE از session + CSRF استفاده کنید؛
 نشست ایجادشده از صفحه ورود قابل استفاده در frontend هم‌مبدأ است.
 Compose فقط برای توسعه است و PostgreSQL را روی میزبان publish نمی‌کند.
 
@@ -199,7 +199,7 @@ export DJANGO_SETTINGS_MODULE=config.settings.production
 python manage.py check --deploy
 python manage.py migrate --noinput  # release job، نه در شروع هر worker
 python manage.py collectstatic --noinput
-gunicorn config.wsgi:application --bind 0.0.0.0:8000
+daphne -b 0.0.0.0 -p 8000 config.asgi:application
 ```
 
 staticfiles باید توسط reverse proxy/storage سرو شود؛ Gunicorn فایل ادمین را سرو نمی‌کند.
@@ -211,3 +211,32 @@ TLS باید جلوی سرویس باشد؛ تنظیم proxy header فقط پس 
 برای تغییرات accounts، `migrate` را اجرا کنید؛ کاربران نسخه قبلی باید دوباره وارد شوند.
 پس از accounts، سیاست تأییدشده عضویت دعوت‌محور و مجوزهای پلتفرم نیز متصل شده است.
 جزئیات در [راهنمای accounts](docs/accounts.md) و [مجوزهای سازمانی](docs/organization-access.md) آمده است.
+
+
+## اعلان زنده و مدیریت مرکزی
+
+WebSocket احرازهویت‌شدهٔ اعلان‌ها با ASGI/Daphne اضافه شد؛ کانال فقط سیگنال بازیابی صندوق
+است و مرجع داده HTTP API می‌ماند. انتشار اعلان عادی/ابلاغیه و مخاطبان mapped یک سرویس،
+مجوزهای scoped در me، انتقال مالکیت سازمان/پلتفرم و مدیر سرویس در هر دو سطح افزوده شده‌اند.
+[قرارداد، APIها، راه‌اندازی و محدودیت‌ها](docs/realtime-and-governance.md).
+اجرای WSGI به‌تنهایی WebSocket ندارد؛ RabbitMQ هیچ اتصال یا credential فرانت‌اندی ندارد.
+
+
+ورود و ثبت‌نام عمومی `/api/v1/accounts/login/` و `/api/v1/accounts/register/` طبق تصمیم
+محصول بدون CSRF هستند؛ login برای عملیات بعدی csrf_token می‌دهد. این استثنا شامل
+ثبت‌نام از دعوت، logout یا سایر mutationها نیست و خطر login CSRF را می‌پذیرد.
+
+
+سیاست CSRF اکنون فقط در settings و `config.csrf.PlatformCsrfViewMiddleware` متمرکز است؛
+APIها decorator محافظت جدا ندارند. استثناهای فعلی login/register در API_CSRF_EXEMPT_VIEWS
+قرار دارند؛ mapping خالی حتی آن دو را محافظت می‌کند. فرانت‌اند همچنان باید برای عملیات
+محافظت‌شده هدر CSRF بفرستد؛ [پیکربندی](docs/accounts.md).
+
+
+## دسته‌های اعلان و تیکت WebSocket
+
+`GET /api/v1/organizations/{organization_id}/notifications/categories/` برای metadata دسته‌ها
+و `POST /api/v1/organizations/{organization_id}/notifications/ws-ticket/` برای تیکت
+یک‌بارمصرف مقید به نشست/کاربر/سازمان/Origin اضافه شدند. صدور با session+CSRF و handshake
+با subprotocol notifications.ticket.v1 و اولین پیام authenticate انجام می‌شود؛ URL تیکت ندارد.
+قرارداد، نمونه پاسخ و اتصال فرانت‌اند، حدود و migration در [مستندات تیکت](docs/notification-metadata-and-tickets.md).
