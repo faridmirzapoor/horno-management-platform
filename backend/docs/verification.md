@@ -1,8 +1,111 @@
 # گزارش بررسی‌ها
 
+## seed غیرتعاملی با رمز یکسان — آخرین اجرا
+
+- `python manage.py seed_demo_data` دیگر هیچ prompt/input ندارد؛ رمز شش کاربر مشتری و
+  مدیر محلی تازه، همان رمز عمومی دموی درخواست‌شده است. متغیر قبلی رمز خوانده نمی‌شود.
+- رمز مشترک پس از ساخت موفق در stderr نمایش داده می‌شود؛ stdout/manifest بدون رمزند.
+  حساب‌های قبلی، privilegeها و رمزهای تغییرکرده در retry بازنویسی نمی‌شوند؛ DEBUG guard پابرجاست.
+- **۲۹ تست پنل/دمو** و کل SQLite: **۱۰۷۶ موفق، ۶۹ skip**. تست بدون environment و با
+  ممنوع‌کردن `input/getpass`، یکسان‌بودن رمز هر هفت حساب تازه را بررسی می‌کند؛ reuse مدیر
+  موجود نیز با environment قدیمی، رمز ثابت کاربران و دست‌نخوردن مدیر را بررسی می‌کند.
+- Ruff lint/format، Django check، migration drift و diff whitespace موفق‌اند.
+  PostgreSQL/broker برای این تغییر مجدداً اجرا نشدند؛ migration تازه‌ای لازم نیست.
+
+
+## رمز ثابت مدیر دموی جدید — اجرای مرحلهٔ قبل
+
+- فقط مدیر محلی تازه‌ساخته‌شده، رمز نمایشی درخواست‌شده را دریافت می‌کند؛ مشخصات پس از
+  موفقیت seed در stderr چاپ می‌شوند. stdout همچنان JSON معتبر و manifest بدون رمز است.
+- رمز مدیر موجود تغییر/افشا نمی‌شود؛ اجرای مجدد رمز تغییرکرده را reset نمی‌کند و رمز قدیمی
+  را به‌اشتباه چاپ نمی‌کند. خطای ساخت، مدیر جدید را rollback می‌کند و مشخصات چاپ نمی‌شوند.
+- **۲۹ تست اختصاصی پنل/دمو** موفق؛ کل SQLite: **۱۰۷۶ موفق، ۶۹ skip**.
+- Ruff lint/format، system check، migration drift و diff whitespace موفق‌اند.
+- PostgreSQL و broker زنده برای این اصلاح کوچک مجدداً اجرا نشدند؛ نتایج PostgreSQL بخش
+  بعدی مربوط به مرحلهٔ قبل‌اند. migration تازه و تغییر سیاست رمز عمومی نداریم.
+
+
+## اجرای بدون آرگومان seed دمو — اجرای مرحلهٔ قبل
+
+- `python manage.py seed_demo_data` بدون `--operator` اجرا می‌شود: مدیر فعال موجود را با
+  ترتیب ثابت انتخاب می‌کند؛ در نبود آن، فقط با DEBUG=True مدیر محلی جدید می‌سازد.
+- حساب موجود ارتقا/فعال نمی‌شود، رمز مدیر موجود تغییر نمی‌کند و مدیر تازه نیز همراه کل
+  seed در صورت خطا rollback می‌شود. `--operator` صریحِ نامعتبر همچنان خطاست، نه fallback.
+- ۸ تست جدید موفق؛ مجموع تست‌های اختصاصی پنل/دمو **۲۶** است. parser بدون آرگومان، مسیر
+  prompt، انتخاب مدیر موجود، ساخت مدیر جدید، تکرار بدون prompt، برخورد نام، منع production
+  و rollback مدیر جدید پوشش داده شدند.
+- کل مجموعه: SQLite **۱۰۷۳ موفق، ۶۹ skip**؛ PostgreSQL واقعی موقت **۱۱۳۸ موفق، ۴ skip**.
+  همان guard SQLite و سه تست live RabbitMQ skip هستند؛ سرور/دیتابیس موقت پاک شدند.
+- Ruff lint/format **۲۵۹ فایل**، Django check، migration drift و diff whitespace موفق‌اند؛
+  migration تازه‌ای لازم نیست. داده‌ای در دیتابیس کاری یا production وارد نشده است.
+
+
+## پنل مدیریت و بستهٔ دمو — اجرای مرحلهٔ قبل
+
+- کل مجموعه با SQLite: **۱۰۶۵ موفق، ۶۹ skip**.
+- کل مجموعه با PostgreSQL واقعی موقت: **۱۱۳۰ موفق، ۴ skip**؛ فقط guard SQLite و سه تست
+  RabbitMQ زنده skip شدند. دیتابیس و سرور موقت پس از اجرا پاک شدند.
+- **۱۸ تست اختصاصی جدید** برای پنل و دمو موفق‌اند: فهرست/جزئیات همهٔ مدل‌های ثبت‌شده،
+  فرم عملیات، جست‌وجو و فیلتر، لینک و UUID اولیه، confirmation و CSRF، منع CRUD مستقیم
+  حتی برای superuser، مجوز staff و جلوگیری از reset رمز/خودارتقایی، نگهداری مرز مالکیت،
+  پنهان‌ماندن digest/proof/مرجع تسویه، تأیید و ثبت جداگانهٔ پرداخت و retry، replay رویداد و
+  سیگنال، seed تکرارپذیر/rollback/ممانعت در production و منع ورود کاربران دمو به admin.
+- تست‌های قبلی «عدم ثبت مدل در admin» به قرارداد جدید **ثبت فقط‌خواندنی** ارتقا یافتند؛
+  تست HTTP مستقل، add/change/delete تمام مدل‌های دامنه را همچنان مسدود بررسی می‌کند.
+- Ruff check/format **۲۵۹ فایل**، `pip check`، Django check، migration drift، `git diff --check`
+  و OpenAPI validate/fail-on-warn موفق‌اند. collectstatic با **۱۷۹ فایل** موفق است و CSS جدید
+  توسط staticfiles finder پیدا می‌شود.
+- schema عمومی همان **۸۱ مسیر / ۹۴ عملیات HTTP** باقی مانده؛ این مرحله UI ادمین اضافه می‌کند،
+  نه API عمومی جدید. migration تازه: `controlplane.0002_demodataset`.
+- هیچ بانک/SMTP/broker واقعی فراخوانی نشد؛ تست مرورگر بصری/تعاملی و تست بار اجرا نشده‌اند.
+  دادهٔ دمو فقط در دیتابیس‌های موقت تست ساخته شد، نه دیتابیس کاری/production.
+- راهنما: [پنل مدیریت و دادهٔ دمو](admin-and-demo.md).
+
+
+## نسخهٔ اتصال HiFlow — پرداخت دستی و provisioning — اجرای مرحلهٔ قبل
+
+- SQLite: **۱۰۴۷ موفق، ۶۹ skip**؛ PostgreSQL واقعی موقت: **۱۱۱۲ موفق، ۴ skip**.
+  skipهای PostgreSQL فقط guard مربوط به SQLite و سه تست live RabbitMQ هستند.
+- جریان کامل backend: provisioning user با رمز غیرقابل استفاده، سازمان، سفارش delegated،
+  تأیید دستی پایدار، رسید Ed25519، شکست ثبت تجاری، بازیابی receipt، ثبت دوباره بدون تمدید اضافی،
+  snapshot و ack آزموده شد. تست tamper/binding/rotation و مرجع verifier قابل حمل موفق است.
+- چهار رقابت PostgreSQL جدید: تأیید هم‌زمان همان پرداخت، ثبت دوبارهٔ همان receipt، رقابت
+  تأیید دو سفارش برای یک دوره و provisioning هم‌زمان یک subject موفق شدند.
+- topology محصول با binding دقیق در تست adapter بررسی شد؛ outbox scoped روی PostgreSQL
+  برای failure/retry/replay و عدم تغییر event ID/body تست شد. تست شبکهٔ broker واقعی این
+  تحویل اجرا نشده است؛ mock transport را جای broker واقعی معرفی نمی‌کنیم.
+- migration یک دیتابیس legacy واقعی SQLite با پرداخت قبلی، reference را به namespace مشترک
+  منتقل کرد؛ receipt یا credential جعلی ایجاد نکرد و دادهٔ مالی قبلی حفظ شد.
+- Ruff check/format **۲۴۱ فایل**، system check، migration drift، pip check، whitespace diff و
+  OpenAPI validate/fail-on-warn موفق؛ **۸۱ مسیر / ۹۴ عملیات HTTP**.
+- دیتابیس PostgreSQL موقت پس از هر اجرا پاک شد؛ migration/صدور credential/کلید واقعی در
+  محیط عملیاتی انجام نشده است. private key تست فقط در tmp_path موقت بود؛ کلید production تولید نشده.
+- فایل schema تحویلی: docs/contracts/hiflow-platform-openapi.yaml؛ راهنمای پیکربندی، محدودیت‌ها
+  و آزمون مشترک: [runbook](hiflow-connection-runbook.md).
+- این نتیجه، گواه production یا اتصال واقعی HiFlow نیست؛ load، مرورگر، TLS proxy، broker ACL،
+  restore عملیاتی و local activation/saga داخل مخزن HiFlow باید در staging بررسی شوند.
+
+
 این گزارش مربوط به اجراهای محلی است؛ اجراشدن CI روی GitHub یا build شدن Docker را نتیجه نمی‌گیرد.
 
-## دسته‌های اعلان و تیکت WebSocket — آخرین اجرا
+## آداپتور امن سرویس — اجرای پیش از نسخهٔ کامل اتصال
+
+- SQLite: **۱۰۲۰ موفق، ۶۴ skip**؛ PostgreSQL واقعی موقت: **۱۰۸۰ موفق، ۴ skip**.
+  skipهای PostgreSQL فقط guard مخصوص SQLite و سه تست broker زنده‌اند؛ RabbitMQ زنده
+  در این مرحله اجرا نشده است. دیتابیس موقت پس از اجرا پاک شد؛ داده عملیاتی تغییر نکرد.
+- ۳۵ تست جدید غیررقابتی و دو رقابت PostgreSQL برای credential حداقلی، hash-only، scope،
+  allowlist محصول/سازمان، HTTPS، منع fallback نشست، expiry/revoke، CSRF، lookup عضویت فعال،
+  canonical wire digest، export/ack، revision ناسازگار، rollback audit و ابزار اپراتوری موفق‌اند.
+- دو رقابت PostgreSQL: ack شبکه‌ای تکراری idempotent است؛ revoke و ack serialize می‌شوند
+  و درخواست بعد از revoke حتماً 401 می‌گیرد. هیچ ادعای دیدن commit دیتابیس remote نداریم.
+- Ruff check/format **۲۱۸ فایل**، system check، migration drift، schema validate/fail-on-warn،
+  pip check و whitespace diff موفق؛ **۶۶ مسیر / ۷۹ عملیات HTTP**. امنیت OpenAPI مسیرهای
+  سرویس serviceBearer است و قرارداد/CSRF مسیرهای قدیمی حفظ شده است.
+- ابزار pgserver صرفاً داخل venv برای تست دیتابیس موقت نصب شد؛ dependency runtime اضافه نشد.
+- استقرار، صدور credential واقعی، اتصال به HiFlow، تست load/proxy/browser، پرداخت آنلاین،
+  SSO و ثبت مؤخر انجام نشده‌اند. [قرارداد و rollout](service-integration.md).
+
+## دسته‌های اعلان و تیکت WebSocket — اجرای پیش از آداپتور سرویس
 
 - SQLite **۹۸۵ موفق، ۶۲ skip**؛ PostgreSQL واقعی موقت **۱۰۴۳ موفق، ۴ skip**.
   skipهای PostgreSQL فقط guard مخصوص SQLite و سه تست live RabbitMQ هستند.

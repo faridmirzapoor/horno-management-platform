@@ -1,5 +1,9 @@
 # SaaS Platform — Django backend
 
+**اتصال HiFlow (پرداخت دستی + هویت فدره‌شده):** [قرارداد، استقرار و قدم‌های بعد](docs/hiflow-connection-runbook.md).
+
+[مرحلهٔ اول اتصال امن سرویس‌ها و APIهای جدید](docs/service-integration.md)
+
 هسته اولیه یک پلتفرم چندمحصولی و چندسازمانی با معماری **Modular Monolith**.
 این نسخه شروع پیاده‌سازی است، نه محصول کامل یا آماده production.
 
@@ -65,10 +69,8 @@ cp .env.example .env
 # پیش از Compose، در .env مقدارهای POSTGRES_DB/USER/PASSWORD را پر کنید و POSTGRES_HOST=db بگذارید.
 # نمونه توسعه: DB=saas، USER=saas، PASSWORD=local-development-only
 docker compose up --build
-# در ترمینال دیگر؛ یک اپراتور مرکزی بسازید (مثلاً با username=central-admin):
-docker compose exec web python manage.py createsuperuser
-# برای داده نمایشی؛ رمز حساب‌های demo به‌صورت تعاملی پرسیده می‌شود:
-docker compose exec web python manage.py bootstrap_demo --operator central-admin --service-feature-id "$HIFLOW_PROJECTS_FEATURE_ID"
+# در ترمینال دیگر؛ ساخت خودکار داده‌ها و مدیر محلی، بدون هیچ پرسش:
+docker compose exec web python manage.py seed_demo_data
 ```
 
 Swagger: `http://localhost:8000/api/docs` (بدون نیاز به ورود).
@@ -76,7 +78,9 @@ Schema: `http://localhost:8000/api/v1/schema/` (بدون نیاز به ورود)
 API: `http://localhost:8000/api/v1/organizations/`.
 ورود با حساب demo: `http://localhost:8000/api-auth/login/`.
 برای مدیریت متادیتا توسط اپراتور مرکزی، [فرمان sync_catalog](docs/catalog.md#مدیریت-مرکزی-از-فرمان-عملیاتی) موجود است.
-برای ایجاد projection نمایشی نیز `HIFLOW_PROJECTS_FEATURE_ID` را از شناسهٔ واقعی قابلیت محصول تنظیم کنید؛ مقدار ساختگی پیش‌فرض نداریم.
+بستهٔ جدید از محصول مستقل `demo-showcase` استفاده می‌کند؛ شناسه‌های آن نمایشی‌اند و اتصال
+واقعی هایفلو محسوب نمی‌شوند. فرمان قدیمی `bootstrap_demo` همچنان برای سناریوی جداگانهٔ
+projection با شناسهٔ واقعی محصول حفظ شده است.
 کاربر demo دسترسی ادمین ندارد. به‌جز login/register عمومی، برای POST/PUT/PATCH/DELETE از session + CSRF استفاده کنید؛
 نشست ایجادشده از صفحه ورود قابل استفاده در frontend هم‌مبدأ است.
 Compose فقط برای توسعه است و PostgreSQL را روی میزبان publish نمی‌کند.
@@ -240,3 +244,25 @@ APIها decorator محافظت جدا ندارند. استثناهای فعلی 
 یک‌بارمصرف مقید به نشست/کاربر/سازمان/Origin اضافه شدند. صدور با session+CSRF و handshake
 با subprotocol notifications.ticket.v1 و اولین پیام authenticate انجام می‌شود؛ URL تیکت ندارد.
 قرارداد، نمونه پاسخ و اتصال فرانت‌اند، حدود و migration در [مستندات تیکت](docs/notification-metadata-and-tickets.md).
+
+
+## پنل مدیریت و دادهٔ دمو
+
+پنل `/admin/` اکنون داشبورد فارسی، مشاهدهٔ امن سوابق همهٔ دامنه‌ها و مرکز عملیات
+`/admin/operations/` دارد. تغییرات مالی، عضویت و اعتبار از سرویس‌های دامنه می‌گذرند؛
+ویرایش مستقیم و حذف سوابق بسته است. staff بودن معادل مالکیت سازمان یا محصول نیست.
+
+برای ساخت دادهٔ نمایشی در **دیتابیس محلی جداگانه** و پس از migration:
+
+```bash
+python manage.py seed_demo_data
+```
+
+مدیر فعال موجود خودکار انتخاب می‌شود؛ اگر مدیری نباشد، فقط در محیط محلی حساب
+`demo-showcase-operator` با رمز نمایشی ثابت `DemoPass!123` ساخته و مشخصات ورود پس از
+موفقیت در کنسول چاپ می‌شود. شش کاربر مشتری نیز همین رمز ثابت را دارند؛ هیچ prompt یا
+تنظیم رمز از environment وجود ندارد. رمز یا دسترسی مدیر
+موجود تغییر نمی‌کند و حساب موجودی ارتقا نمی‌یابد. دادهٔ واقعی هایفلو یا secret اتصال ساخته
+نمی‌شود. فرمان فقط با DEBUG=True اجرا می‌شود و اجرای مجدد همان namespace داده/مدیر/اعتبار
+تکراری نمی‌سازد. برای دیتابیس خام ابتدا migrationهای پروژه را اعمال کنید.
+[راهنمای کامل پنل، مجوزها و ورود دمو](docs/admin-and-demo.md).
