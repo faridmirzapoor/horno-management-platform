@@ -1,0 +1,20 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # ⚠️ این‌ها در زمان بیلد داخل JS تزریق می‌شوند
+        # برای مرورگر: آدرس‌های عمومی (اگر پشت دامنه هستی، دامنه بده)
+        # برای localhost: همان localhost:8000 کافی است
+        NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:-http://localhost:8000}
+    ports:
+      - "3000:3000"
+    environment:
+      # ⚠️ runtime — Route Handlers / proxy.ts از این‌ها استفاده می‌کنند
+      # host.docker.internal = localhost هاست از دید کانتینر
+      BACKEND_URL: ${BACKEND_URL:-http://host.docker.internal:8000}
+      NODE_ENV: production
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
