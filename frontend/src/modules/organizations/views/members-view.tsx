@@ -193,14 +193,14 @@ export function MembersView() {
             </div>
           ) : (
             <div className="overflow-x-auto rounded-xl border">
-              <table className="w-full min-w-[640px] text-sm">
+              <table dir="rtl" className="w-full min-w-[640px] text-sm text-right">
                 <thead className="bg-muted/40 text-start">
                   <tr>
-                    <th className="px-4 py-3 font-medium">شناسه کاربر</th>
-                    <th className="px-4 py-3 font-medium">نقش پایه</th>
-                    <th className="px-4 py-3 font-medium">وضعیت</th>
-                    <th className="px-4 py-3 font-medium">تاریخ عضویت</th>
-                    <th className="px-4 py-3 text-end font-medium">عملیات</th>
+                    <th className="px-4 py-3 text-right font-medium">شناسه کاربر</th>
+                    <th className="px-4 py-3 text-right font-medium">نقش پایه</th>
+                    <th className="px-4 py-3 text-right font-medium">وضعیت</th>
+                    <th className="px-4 py-3 text-right font-medium">تاریخ عضویت</th>
+                    <th className="px-4 py-3 text-left font-medium">عملیات</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -210,10 +210,9 @@ export function MembersView() {
                     return (
                       <tr key={membership.id}>
                         <td
-                          className="max-w-64 break-all px-4 py-3 font-mono text-xs"
-                          dir="ltr"
+                          className="max-w-64 break-all px-4 py-3 text-right font-mono text-xs"
                         >
-                          {membership.user_id}
+                          <span dir="ltr" className="inline-block">{membership.user_id}</span>
                           {isSelf && (
                             <span className="ms-2 font-sans text-muted-foreground">
                               (شما)

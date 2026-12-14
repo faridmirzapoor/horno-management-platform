@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { Menu, PanelRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarClock, Menu, PanelRight } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { billingApi } from "@/modules/billing/api/billing.api";
+import { billingKeys } from "@/modules/billing/hooks/use-billing";
+import type { BillingSubscription } from "@/modules/billing/types/billing";
 import { useSidebar } from "@/shared/ui/sidebar";
 import { Separator } from "@/shared/ui/separator";
 import { NotificationBell } from "@/modules/notifications/components/notification-bell";
@@ -66,9 +71,46 @@ export function Topbar() {
             <Link href="/dashboard/settings/organization">ایجاد سازمان</Link>
           </Button>
         ) : null}
+        <SubscriptionBadge />
         <AgentCreditBadge />
         <NotificationBell />
       </div>
     </header>
   );
+}
+
+function SubscriptionBadge() {
+  const { orgId, organization } = useAuth();
+  const subscriptions = useQuery({
+    queryKey: [...billingKeys.all(orgId ?? ""), "all-subscriptions"],
+    queryFn: async () => {
+      const result: BillingSubscription[] = [];
+      let page = 1;
+      let response = await billingApi.subscriptions(orgId!, page);
+      result.push(...response.results);
+      while (response.next) {
+        response = await billingApi.subscriptions(orgId!, ++page);
+        result.push(...response.results);
+      }
+      return result;
+    },
+    enabled: !!orgId && organization?.role === "owner",
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    const initial = window.setTimeout(() => setNow(Date.now()), 0);
+    return () => { window.clearInterval(timer); window.clearTimeout(initial); };
+  }, []);
+  if (now === null) return null;
+  const nextEnd = subscriptions.data?.filter((item) => item.status === "active" && new Date(item.starts_at).getTime() <= now && new Date(item.ends_at).getTime() > now).reduce<number | null>((nearest, item) => {
+    const end = new Date(item.ends_at).getTime();
+    return nearest === null || end < nearest ? end : nearest;
+  }, null);
+  if (nextEnd == null) return null;
+  const days = Math.ceil((nextEnd - now) / 86_400_000);
+  return <Button asChild size="sm" variant="outline" className="gap-1.5 text-xs"><a href="/dashboard/billing#subscriptions" title="زمان باقی‌مانده تا نزدیک‌ترین پایان اشتراک"><CalendarClock className="size-4" /><span>{days.toLocaleString("fa-IR")} روز تا پایان اشتراک</span></a></Button>;
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { CatalogView } from "@/modules/catalog/views/catalog-view";
+import { useCatalogProduct } from "@/modules/catalog/hooks/use-catalog";
 import Link from "next/link";
 import { useAuth } from "@/core/auth/auth-provider";
 import { ApiError } from "@/shared/api/client";
@@ -33,6 +35,20 @@ const ORDER_STATUS_LABELS = {
 } as const;
 
 export function BillingView() {
+  const { organization } = useAuth();
+  const [tab, setTab] = useState<"billing" | "catalog">("billing");
+  return (
+    <div className="space-y-6">
+      <div className="flex gap-2 border-b" aria-label="بخش‌های اشتراک و محصولات">
+        {organization?.role === "owner" && <button type="button" onClick={() => setTab("billing")} className={`px-4 py-3 text-sm ${tab === "billing" ? "border-b-2 border-primary font-semibold" : "text-muted-foreground"}`}>اشتراک و سفارش‌ها</button>}
+        <button type="button" onClick={() => setTab("catalog")} className={`px-4 py-3 text-sm ${tab === "catalog" || organization?.role !== "owner" ? "border-b-2 border-primary font-semibold" : "text-muted-foreground"}`}>کاتالوگ محصولات</button>
+      </div>
+      {tab === "billing" && organization?.role === "owner" ? <BillingContent /> : <CatalogView />}
+    </div>
+  );
+}
+
+function BillingContent() {
   const { isLoading: authLoading, orgId, organization } = useAuth();
   const isOrganizationOwner = organization?.role === "owner";
   const [offerPage, setOfferPage] = useState(1);
@@ -172,26 +188,13 @@ export function BillingView() {
                     label="قابلیت‌ها"
                     value={`${offer.feature_ids.length.toLocaleString("fa-IR")} قابلیت`}
                   />
-                  <InfoRow label="دوره" value={offer.interval} />
+                  <InfoRow label="دوره" value={offer.interval === "calendar_month_utc" ? "ماهانه" : offer.interval} />
                   <InfoRow
                     label="شناسه محصول"
                     value={<span className="break-all font-mono text-xs" dir="ltr">{offer.product_id}</span>}
                   />
                 </dl>
-                {offer.feature_ids.length > 0 && (
-                  <details className="text-xs">
-                    <summary className="cursor-pointer text-muted-foreground">
-                      شناسهٔ قابلیت‌ها
-                    </summary>
-                    <ul className="mt-2 space-y-1">
-                      {offer.feature_ids.map((featureId) => (
-                        <li key={featureId} className="break-all font-mono" dir="ltr">
-                          {featureId}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
+                <OfferFeatures offer={offer} />
                 <Button
                   className="mt-auto"
                   onClick={() => {
@@ -292,7 +295,7 @@ export function BillingView() {
         />
       </section>
 
-      <section className="space-y-3">
+      <section id="subscriptions" className="scroll-mt-24 space-y-3">
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h2 className="font-semibold">اشتراک‌های سازمان</h2>
@@ -372,6 +375,16 @@ export function BillingView() {
           {selectedOffer && (
             <div className="space-y-2 rounded-lg bg-muted/40 p-4 text-sm">
               <InfoRow label="طرح" value={selectedOffer.name} />
+              <label className="block space-y-1">
+                <span>دوره اشتراک</span>
+                <select className="h-10 w-full rounded-lg border bg-background px-3" defaultValue="monthly">
+                  <option value="monthly">ماهانه</option>
+                  <option value="quarterly" disabled>سه‌ماهه (به‌زودی)</option>
+                  <option value="semiannual" disabled>شش‌ماهه (به‌زودی)</option>
+                  <option value="annual" disabled>یک‌ساله (به‌زودی)</option>
+                </select>
+                <span className="block text-xs text-muted-foreground">در حال حاضر فقط سفارش ماهانه پشتیبانی می‌شود.</span>
+              </label>
               <InfoRow
                 label="مبلغ نهایی"
                 value={formatAmount(selectedOffer.amount_irr, selectedOffer.currency)}
@@ -597,4 +610,15 @@ function formatAmount(amount: number, currency: string) {
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString("fa-IR");
+}
+
+function OfferFeatures({ offer }: { offer: BillingOffer }) {
+  const product = useCatalogProduct(offer.product_id);
+  if (!offer.feature_ids.length) return <p className="text-sm text-muted-foreground">قابلیتی برای این طرح ثبت نشده است.</p>;
+  if (product.isPending) return <p className="text-sm text-muted-foreground">در حال دریافت قابلیت‌ها…</p>;
+  if (product.error) return <div className="text-sm text-destructive">دریافت قابلیت‌ها ناموفق بود. <Button size="sm" variant="outline" onClick={() => void product.refetch()}>تلاش مجدد</Button></div>;
+  return <div className="border-t pt-3"><p className="mb-2 text-sm font-medium">قابلیت‌های طرح</p><ul className="space-y-1 text-sm">{offer.feature_ids.map((id) => {
+    const feature = product.data?.features.find((item) => item.id === id);
+    return <li key={id} className="flex items-start gap-2"><span className="text-primary">✓</span><span>{feature?.name ?? <span className="break-all font-mono text-xs" dir="ltr">{id}</span>}</span></li>;
+  })}</ul></div>;
 }
