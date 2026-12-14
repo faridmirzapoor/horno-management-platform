@@ -5,7 +5,6 @@ import {
   Users,
   Bell,
   Megaphone,
-  PackageOpen,
   KeyRound,
   Wallet,
   CreditCard,
@@ -54,11 +53,6 @@ export const NAV_ITEMS: NavItem[] = [
     permission: PERMS.accessManage,
   },
   {
-    label: "کاتالوگ محصولات",
-    href: "/dashboard/catalog",
-    icon: PackageOpen,
-  },
-  {
     label: "مجوزهای تجاری",
     href: "/dashboard/entitlements",
     icon: KeyRound,
@@ -73,7 +67,6 @@ export const NAV_ITEMS: NavItem[] = [
     label: "اشتراک و سفارش‌ها",
     href: "/dashboard/billing",
     icon: CreditCard,
-    ownerOnly: true,
   },
   {
     label: "تاریخچهٔ audit",
