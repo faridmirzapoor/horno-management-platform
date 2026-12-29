@@ -12,7 +12,7 @@ const iranYekan = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "های‌فلو",
+  title: "سامانه مدیریتی هورنو",
   description: "مدیریت پروژه",
 };
 

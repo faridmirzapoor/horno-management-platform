@@ -5,7 +5,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <span className="grid size-9 place-items-center rounded-lg bg-primary text-base font-bold text-primary-foreground">
           ه
         </span>
-        <span className="text-lg font-bold">های‌فلو</span>
+        <span className="text-lg font-bold">سامانه مدیریتی هورنو</span>
       </div>
       <div className="w-full max-w-sm">{children}</div>
     </main>

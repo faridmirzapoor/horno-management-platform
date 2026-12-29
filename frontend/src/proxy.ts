@@ -7,6 +7,12 @@ export function proxy(req: NextRequest) {
   const authed = req.cookies.has("hf_auth");
   const { pathname, search } = req.nextUrl;
 
+  if (pathname === "/") {
+    return NextResponse.redirect(
+      new URL(authed ? "/dashboard/profile" : "/login", req.url),
+    );
+  }
+
   if (PROTECTED.some((p) => pathname.startsWith(p)) && !authed) {
     const url = new URL("/login", req.url);
     url.searchParams.set("next", pathname + search);
@@ -21,5 +27,5 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/change-password", "/login", "/register"],
+  matcher: ["/", "/dashboard/:path*", "/change-password", "/login", "/register"],
 };
