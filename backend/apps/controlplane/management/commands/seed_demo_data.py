@@ -169,7 +169,7 @@ class Command(BaseCommand):
                                 "code": code,
                                 "name": name,
                                 "service_feature_id": f"demo.{code}",
-                                "description": "دادهٔ ساختگی محلی؛ شناسهٔ واقعی هایفلو نیست.",
+                                "description": "دادهٔ ساختگی محلی؛ شناسهٔ واقعی سامانه مدیریتی هورنو نیست.",
                             }
                             for code, name in [("projects", "مدیریت پروژه"), ("reports", "گزارش‌ها")]
                         ],
@@ -358,7 +358,7 @@ class Command(BaseCommand):
             source="demo.seed",
             category="activity",
             title="پروژهٔ نمایشی آماده است",
-            body="هیچ درخواست واقعی به هایفلو ارسال نشده است.",
+            body="هیچ درخواست واقعی به سامانه مدیریتی هورنو ارسال نشده است.",
         )
         # Track service-generated core rows, too, so a partial deletion is not silently repaired.
         for membership in Membership.objects.filter(organization__in=[active, pending, expired]):

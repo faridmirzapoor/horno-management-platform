@@ -47,7 +47,7 @@ export function SidebarBrand() {
             </span>
             <div className="grid flex-1 text-start leading-tight">
               <span className="text-base font-extrabold tracking-tight">
-                های‌فلو
+                سامانه مدیریتی هورنو
               </span>
               <span className="text-[11px] text-muted-foreground">
                 مدیریت پروژه
